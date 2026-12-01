@@ -40,4 +40,4 @@ if __name__ == "__main__":
 
     path = sys.argv[1] if len(sys.argv) > 1 else "data/raw/auth.log"
     for name, alerts in run_pipeline(path).items():
-        print(f"{name}: {len(alerts)} alerts(s)")
+        print(f"{name}: {len(alerts)} alert(s)")
