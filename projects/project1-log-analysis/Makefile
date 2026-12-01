@@ -10,6 +10,10 @@ LOG := data/raw/auth.log
 .DEFAULT_GOAL := all
 
 
+# Objetivos que son comandos, o archivos
+.PHONY: all venv install check freeze list test run notebook kernel clean
+
+
 # Crear entorno
 venv:
 	python -m venv .venv
