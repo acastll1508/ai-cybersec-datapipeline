@@ -2,6 +2,14 @@
 PYTHON := .venv/bin/python
 
 
+# Archivo de log a analizar (se puede cambiar: make run LOG=data/raw/ssh_bruteforce.log)
+LOG := data/raw/auth.log
+
+
+# Objetivo por defecto al ejecutar "make" sin argumentos
+.DEFAULT_GOAL := all
+
+
 # Crear entorno
 venv:
 	python -m venv .venv
@@ -32,11 +40,18 @@ list:
 	$(PYTHON) -m pip list
 
 
-
 # Testing
 test:
 	$(PYTHON) -m pytest
 
+
+# Ejecutar el pipeline completo sobre un log
+run:
+	$(PYTHON) -m src.pipeline $(LOG)
+
+
+# Validar con pruebas y ejecutar el pipeline
+all: test run
 
 
 # Ejecutar notebook
