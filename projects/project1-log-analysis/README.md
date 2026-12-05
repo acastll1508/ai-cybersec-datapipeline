@@ -25,15 +25,19 @@ The project includes synthetic security log datasets designed to mimic
 different types of security events, including:
 
 - Linux SSH authentication logs (e.g. `auth.log`)
-- Brute-force attack traces from honeypots
+- SSH brute-force traces (`ssh_bruteforce.log`, currently empty; a synthetic generator is planned)
 - Firewall or web server logs (future extensions)
+
+> They do not contain real user data and are intended
+> for educational and analytical purposes only.
+
+> `auth.log` is a small sample (5 lines) used for smoke tests. Attack scenarios
+> are currently validated through the integration tests, which inject synthetic
+> attacks into temporary logs.
 
 > The current preprocessing and pattern detection modules focus on SSH
 > authentication events. Support for other log sources is planned for
 > future extensions.
-
-> They do not contain real user data and are intended
-  for educational and analytical purposes only.
 
 ---
 
@@ -81,13 +85,14 @@ project1-log-analysis/
 ├── src/                           # Data ingestion, preprocessing and pattern detection
 │   ├── __init__.py
 │   ├── load_data.py               # Data loading utilities
+│   ├── pipeline.py                # Pipeline orchestration (load -> preprocess -> detect)
 │   ├── preprocess/                # Log parsing and cleaning
 │   │   ├── __init__.py
 │   │   ├── general_processor.py
 │   │   ├── main_function.py
 │   │   ├── parsers.py
 │   │   └── specific_processor.py
-│   ├── detect_patterns/                # Authentication event pattern detection
+│   ├── detect_patterns/           # Authentication event pattern detection
 │   │   ├── __init__.py
 │   │   ├── brute_force.py
 │   │   ├── event_frequency.py
@@ -102,16 +107,19 @@ project1-log-analysis/
     │   ├── test_load_invalid.py
     │   ├── test_load_log.py
     │   └── test_load_NonSupportedFile.py
-    ├── preprocess/                  # Preprocess tests
+    ├── preprocess/                # Preprocess tests
     │   ├── test_preprocess_basic.py
     │   ├── test_preprocess_invalid.py
-    │   └── test_preprocess_ip.py
-    └── detect_patterns/             # Pattern detection tests
-        ├── test_brute_force.py
-        ├── test_event_frequency.py
-        ├── test_multiple_users.py
-        ├── test_success_after_failures.py
-        └── test_validation.py
+    │   ├── test_preprocess_ip.py
+    │   └── test_preprocess_user.py
+    ├── detect_patterns/           # Pattern detection tests
+    │   ├── test_brute_force.py
+    │   ├── test_event_frequency.py
+    │   ├── test_multiple_users.py
+    │   ├── test_success_after_failures.py
+    │   └── test_validation.py
+    └── integration/               # Integration tests
+        └── test_pipeline.py
 ~~~
 
 ---
@@ -121,6 +129,7 @@ project1-log-analysis/
 ✔  Module 1: Data Loading (completed)
 ✔  Module 2: Preprocessing (completed)
 ✔  Module 3: Pattern Detection (completed)
+✔  Pipeline orchestration (completed)
 ⬜ Module 4: Visualization and analysis (Planned)
 
 ---
@@ -137,7 +146,7 @@ It currently implements four detection mechanisms:
 | SSH brute-force attempts | 5 failed attempts | 5 minutes |
 | Successful login after failures | 3 failed attempts | 5 minutes |
 | Multiple usernames from one IP | 5 distinct usernames | 5 minutes |
-| Anomalous event frequency | 21 authentication events | 1 minute |
+| Event frequency | 21 authentication events | 1 minute |
 
 The detectors generate structured alerts containing relevant information
 about the detected activity, such as source IP addresses, event counts,
@@ -145,6 +154,22 @@ usernames and timestamps.
 
 These alerts identify potentially suspicious behavior and should not
 be interpreted as definitive confirmation of a cyberattack.
+
+---
+
+## Known Limitations
+
+- All datasets are synthetic; results do not guarantee the same performance on real traffic.
+- The timestamp format (`%b %d %H:%M:%S`) has no year, so events spanning a year boundary may
+  be ordered incorrectly.
+- Detection is grouped by IP (and by IP and user in one detector), so distributed attacks are
+  not covered.
+- The parser does not distinguish `invalid user` entries from valid ones.
+- `run_pipeline` accepts text logs only; CSV files can be loaded with `load_data` but are not
+  supported by the pipeline.
+- Detection windows are whole minutes, so shorter windows are not supported.
+- The sample logs in `data/raw/` are too small to trigger alerts; attacks are exercised through
+  the integration tests.
 
 ---
 
@@ -180,17 +205,23 @@ python -m src.load_data
 ~~~
 
 > This command loads the raw log file and validates that the data ingestion
-pipeline works correctly.
+> pipeline works correctly.
+
+~~~
+python -m src.pipeline data/raw/auth.log
+~~~
+
+> Loads a text log, preprocesses it and runs the four detectors, printing the
+> number of alerts per detector.
 
 ---
 
 ## Testing Strategy
 
 Initial testing was performed using manual execution of test scripts to validate
-data ingestion and preprocessing logic.
-
-Once the behavior was validated, all tests were migrated to an automated
-pytest-based testing suite to ensure reproducibility and maintainability.
+data ingestion and preprocessing logic. Once the behavior was validated, all tests
+were migrated to an automated pytest-based testing suite to ensure reproducibility
+and maintainability.
 
 ---
 
@@ -286,6 +317,29 @@ Executes all unit tests using pytest.
 
 ---
 
+#### 🔹 Run the pipeline
+
+~~~bash
+make run
+make run LOG=data/raw/other.log
+~~~
+
+Runs the full pipeline (load, preprocess and detect) on `data/raw/auth.log`
+by default. Use the `LOG` variable to analyze another text log.
+
+---
+
+#### 🔹 Run tests and pipeline
+
+~~~bash
+make all
+~~~
+
+Runs the test suite and then the pipeline. If a test fails, the pipeline
+is not executed. Running `make` without arguments is equivalent to `make all`.
+
+---
+
 #### 🔹 Launch Jupyter Notebook
 
 ~~~bash
@@ -314,14 +368,12 @@ Removes the project's virtual environment.
 
 ---
 
+### Planned Makefile Commands
 
-## Planned Makefile Commands
+The pipeline orchestration is available through `make run` and `make all`
+(see **Available Commands**). Individual targets for each stage, useful for
+step-by-step analysis, are planned but not yet implemented.
 
-The data loading, preprocessing and pattern detection modules have been
-implemented and tested independently.
-
-However, their corresponding Makefile execution targets and the full
-pipeline orchestration are still pending.
 
 #### 🔹 Run data loading
 
@@ -355,24 +407,6 @@ make detect
 
 ---
 
-#### 🔹 Run full pipeline
-
-The following command is planned but not implemented yet:
-
-~~~bash
-make all
-~~~
-
-The planned pipeline will execute:
-
-1. Load data  ✅
-2. Preprocess logs  ✅
-3. Detect attack patterns  ✅
-
-> ⚠️ Full pipeline orchestration is not yet implemented.
-
----
-
 ## Pipeline Overview
 
 The project follows a modular pipeline design:
@@ -381,7 +415,8 @@ The project follows a modular pipeline design:
 load_data → preprocess → detect_patterns → visualize
 ~~~
 
-Each module is developed and tested independently. Full pipeline orchestration is planned for
-a future stage.
+Each module is developed and tested independently, and `src/pipeline.py`
+chains load, preprocessing and detection. Visualization is planned for a
+future stage.
 
 ---
