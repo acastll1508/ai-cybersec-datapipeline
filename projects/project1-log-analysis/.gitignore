@@ -5,4 +5,10 @@ __pycache__/
 *.png
 .ipynb_checkpoints/
 Untitled.ipynb
-data/processed/
+
+# Project 1 tracks its synthetic raw datasets (overrides root rules for data/, *.log and *.csv)
+!data/
+!data/raw/*.log
+!data/raw/*.csv
+data/processed/*
+!data/processed/README.md

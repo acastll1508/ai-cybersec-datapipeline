@@ -1,0 +1,5 @@
+Dec 11 22:41:19 server sshd[2245]: Accepted password for admin from 92.118.12.77 port 55214 ssh2
+Dec 11 22:42:01 server sshd[2248]: Failed password for root from 185.220.101.45 port 48922 ssh2
+Dec 11 22:42:15 server sshd[2251]: Failed password for invalid user test from 185.220.101.45 port 48940 ssh2
+Dec 11 22:43:09 server sshd[2260]: Accepted password for user1 from 45.155.205.233 port 33421 ssh2
+
